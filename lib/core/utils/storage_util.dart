@@ -43,6 +43,39 @@ class StorageUtil {
     return _prefs.getBool('remember_me') ?? false;
   }
 
+  // Credentials methods for biometric login
+  static Future<void> saveCredentials(String email, String password) async {
+    await _prefs.setString('saved_email', email);
+    await _prefs.setString('saved_password', password);
+  }
+
+  static Map<String, String>? getSavedCredentials() {
+    final email = _prefs.getString('saved_email');
+    final password = _prefs.getString('saved_password');
+
+    if (email != null && password != null) {
+      return {
+        'email': email,
+        'password': password,
+      };
+    }
+    return null;
+  }
+
+  static Future<void> clearCredentials() async {
+    await _prefs.remove('saved_email');
+    await _prefs.remove('saved_password');
+  }
+
+  // Biometric settings
+  static Future<void> setBiometricEnabled(bool value) async {
+    await _prefs.setBool('biometric_enabled', value);
+  }
+
+  static bool getBiometricEnabled() {
+    return _prefs.getBool('biometric_enabled') ?? false;
+  }
+
   // Clear all
   static Future<void> clearAll() async {
     await _prefs.clear();

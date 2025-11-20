@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:local_auth/local_auth.dart';
 import '../../../core/themes/colors.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/utils/storage_util.dart';
@@ -18,13 +19,16 @@ class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final LocalAuthentication _localAuth = LocalAuthentication();
   bool _rememberMe = false;
   bool _obscurePassword = true;
+  bool _isBiometricAvailable = false;
 
   @override
   void initState() {
     super.initState();
     _loadRememberedCredentials();
+    _checkBiometricAvailability();
   }
 
   void _loadRememberedCredentials() {
@@ -32,6 +36,74 @@ class _LoginScreenState extends State<LoginScreen> {
       setState(() {
         _rememberMe = true;
       });
+      // Cargar credenciales guardadas si existen
+      final savedCredentials = StorageUtil.getSavedCredentials();
+      if (savedCredentials != null) {
+        _emailController.text = savedCredentials['email'] ?? '';
+        _passwordController.text = savedCredentials['password'] ?? '';
+      }
+    }
+  }
+
+  Future<void> _checkBiometricAvailability() async {
+    try {
+      final bool canAuthenticate = await _localAuth.canCheckBiometrics;
+      final List<BiometricType> availableBiometrics =
+      await _localAuth.getAvailableBiometrics();
+
+      setState(() {
+        _isBiometricAvailable = canAuthenticate &&
+            (availableBiometrics.contains(BiometricType.fingerprint) ||
+                availableBiometrics.contains(BiometricType.face) ||
+                availableBiometrics.contains(BiometricType.iris));
+      });
+    } catch (e) {
+      print('Error checking biometric availability: $e');
+    }
+  }
+
+  Future<void> _authenticateWithBiometric() async {
+    try {
+      final bool didAuthenticate = await _localAuth.authenticate(
+        localizedReason: 'Autentícate para acceder a tu cuenta',
+        options: const AuthenticationOptions(
+          useErrorDialogs: true,
+          stickyAuth: true,
+          biometricOnly: true,
+        ),
+      );
+
+      if (didAuthenticate) {
+        _loadSavedCredentialsAndLogin();
+      }
+    } catch (e) {
+      print('Error en autenticación biométrica: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error en autenticación biométrica'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    }
+  }
+
+  void _loadSavedCredentialsAndLogin() {
+    final savedCredentials = StorageUtil.getSavedCredentials();
+
+    if (savedCredentials != null &&
+        savedCredentials['email'] != null &&
+        savedCredentials['password'] != null) {
+
+      _emailController.text = savedCredentials['email']!;
+      _passwordController.text = savedCredentials['password']!;
+      _submitForm();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No hay credenciales guardadas para autenticación biométrica'),
+          backgroundColor: AppColors.warning,
+        ),
+      );
     }
   }
 
@@ -39,11 +111,53 @@ class _LoginScreenState extends State<LoginScreen> {
     if (_formKey.currentState!.validate()) {
       StorageUtil.setRememberMe(_rememberMe);
 
+      // Guardar credenciales si "Recordarme" está activado
+      if (_rememberMe) {
+        StorageUtil.saveCredentials(
+          _emailController.text.trim(),
+          _passwordController.text,
+        );
+      } else {
+        // Limpiar credenciales si "Recordarme" está desactivado
+        StorageUtil.clearCredentials();
+      }
+
       context.read<AuthCubit>().login(
         _emailController.text.trim(),
         _passwordController.text,
       );
     }
+  }
+
+  Widget _buildBiometricButton() {
+    if (!_isBiometricAvailable) return const SizedBox.shrink();
+
+    return Column(
+      children: [
+        const SizedBox(height: 16),
+        const Divider(),
+        const SizedBox(height: 16),
+        Center(
+          child: Column(
+            children: [
+              IconButton(
+                icon: const Icon(Icons.fingerprint, size: 50),
+                color: AppColors.primaryBlue,
+                onPressed: _authenticateWithBiometric,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Usar huella digital',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: AppColors.primaryBlue,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 
   @override
@@ -77,6 +191,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 _buildLoginForm(),
                 const SizedBox(height: 24),
                 _buildLoginButton(),
+                _buildBiometricButton(), // ✅ Añadido el botón de huella
                 const SizedBox(height: 24),
                 _buildAdditionalLinks(),
               ],
@@ -265,7 +380,6 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         GestureDetector(
           onTap: () {
-            // ✅ ACTUALIZADO: Navegar a la pantalla de registro
             context.go('/register');
           },
           child: Text(
