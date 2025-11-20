@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/themes/colors.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/utils/storage_util.dart';
 import '../bloc/auth_cubit.dart';
-import '../bloc/auth_state.dart'; // ✅ IMPORTACIÓN AGREGADA
-import 'package:go_router/go_router.dart';
+import '../bloc/auth_state.dart';
+
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -60,7 +61,6 @@ class _LoginScreenState extends State<LoginScreen> {
             );
           } else if (state is AuthAuthenticated) {
             context.go('/dashboard');
-
             print('Token: ${state.token}');
           }
         },
@@ -198,6 +198,11 @@ class _LoginScreenState extends State<LoginScreen> {
               TextButton(
                 onPressed: () {
                   // TODO: Implementar recuperación de contraseña
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Recuperación de contraseña - Próximamente'),
+                    ),
+                  );
                 },
                 child: Text(
                   '¿Olvidaste tu contraseña?',
@@ -260,12 +265,8 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         GestureDetector(
           onTap: () {
-            // TODO: Navegar a registro
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Pantalla de registro - Próximamente'),
-              ),
-            );
+            // ✅ ACTUALIZADO: Navegar a la pantalla de registro
+            context.go('/register');
           },
           child: Text(
             'Regístrate aquí',

@@ -28,7 +28,7 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
-  // En lib/features/auth/bloc/auth_cubit.dart - AGREGAR MÉTODO REGISTER:
+// En lib/features/auth/bloc/auth_cubit.dart - ACTUALIZAR register:
   Future<void> register(String name, String email, String password) async {
     emit(AuthLoading());
 
@@ -41,6 +41,8 @@ class AuthCubit extends Cubit<AuthState> {
     if (response.success && response.data != null) {
       final registerResponse = response.data!;
 
+      print('✅ Registro exitoso: ${registerResponse.message}');
+
       // Si el registro incluye token, guardar datos y autenticar automáticamente
       if (registerResponse.token != null && registerResponse.token!.isNotEmpty) {
         await authRepository.saveUserDataAfterLogin(email, registerResponse.token!);
@@ -51,11 +53,15 @@ class AuthCubit extends Cubit<AuthState> {
           user: registerResponse.user,
         ));
       } else {
-        // Si no hay token, mostrar éxito y redirigir a login
+        // ✅ REGISTRO EXITOSO PERO SIN TOKEN - Mostrar éxito y redirigir a login
+        print('📝 Registro exitoso, redirigiendo a login...');
         emit(AuthUnauthenticated());
-        // Podemos mostrar un mensaje de éxito que indique que debe hacer login
+
+        // Opcional: Mostrar mensaje de éxito
+        // ScaffoldMessenger.of(context).showSnackBar(...);
       }
     } else {
+      print('❌ Error en registro: ${response.message}');
       emit(AuthError(response.message ?? 'Error en el registro'));
     }
   }

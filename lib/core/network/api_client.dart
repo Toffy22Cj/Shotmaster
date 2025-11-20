@@ -13,6 +13,13 @@ class ApiClient {
         baseUrl: ApiConfig.baseApiUrl,
         connectTimeout: Duration(milliseconds: ApiConfig.connectTimeout),
         receiveTimeout: Duration(milliseconds: ApiConfig.receiveTimeout),
+        // ✅ CONFIGURACIÓN PARA MANEJAR REDIRECCIONES 302
+        followRedirects: true,
+        maxRedirects: 5,
+        validateStatus: (status) {
+          // ✅ ACEPTAR CÓDIGOS 200, 201, 302 COMO VÁLIDOS
+          return status! < 500; // Acepta 200, 201, 302, 400, etc.
+        },
       ),
     );
 

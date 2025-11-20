@@ -7,7 +7,10 @@ class ApiConfig {
 
   // Auth endpoints
   static const String login = '/auth/login';
-  static const String register = '/register';
+  static const String register = '/register'; // Este endpoint existe
+
+  // ✅ AGREGAR ENDPOINT COMPLETO PARA REGISTRO
+  static String get registerDirect => '$baseUrl/register';
 
   // Tiendas endpoints
   static const String tiendas = '/tiendas';

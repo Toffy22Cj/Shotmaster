@@ -1,8 +1,8 @@
-// lib/routes/app_router.dart - VERSIÓN DEFINITIVA
 import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../features/auth/screens/login_screen.dart';
+import '../features/auth/screens/register_screen.dart';
 import '../features/dashboard/screens/dashboard_screen.dart';
 import '../features/auth/bloc/auth_cubit.dart';
 import '../features/auth/bloc/auth_state.dart';
@@ -22,6 +22,11 @@ class AppRouter {
         builder: (context, state) => const LoginScreen(),
       ),
       GoRoute(
+        path: '/register',
+        name: 'register',
+        builder: (context, state) => const RegisterScreen(),
+      ),
+      GoRoute(
         path: '/dashboard',
         name: 'dashboard',
         builder: (context, state) => const DashboardScreen(),
@@ -31,21 +36,28 @@ class AppRouter {
     redirect: (context, state) {
       // Obtener el estado de autenticación del BLoC
       final authState = context.read<AuthCubit>().state;
-      final isLoginRoute = state.matchedLocation == '/login';
+      final currentLocation = state.matchedLocation;
+
+      // Definir rutas públicas (accesibles sin autenticación)
+      final publicRoutes = ['/login', '/register'];
+      final isPublicRoute = publicRoutes.contains(currentLocation);
+      final isAuthenticated = authState is AuthAuthenticated;
 
       print('🔄 Router Redirect:');
-      print('   - Ruta: ${state.matchedLocation}');
+      print('   - Ruta: $currentLocation');
       print('   - Auth State: ${authState.runtimeType}');
+      print('   - Es ruta pública: $isPublicRoute');
+      print('   - Está autenticado: $isAuthenticated');
 
-      // Si está autenticado y trata de ir a login → dashboard
-      if (authState is AuthAuthenticated && isLoginRoute) {
-        print('   ✅ Autenticado → dashboard');
+      // Si está autenticado y trata de acceder a rutas públicas → dashboard
+      if (isAuthenticated && isPublicRoute) {
+        print('   ✅ Autenticado en ruta pública → dashboard');
         return '/dashboard';
       }
 
-      // Si NO está autenticado y NO está en login → login
-      if (authState is! AuthAuthenticated && !isLoginRoute) {
-        print('   🔐 No autenticado → login');
+      // Si NO está autenticado y NO está en ruta pública → login
+      if (!isAuthenticated && !isPublicRoute) {
+        print('   🔐 No autenticado en ruta privada → login');
         return '/login';
       }
 
@@ -71,8 +83,8 @@ class AppRouter {
             ),
             const SizedBox(height: 16),
             ElevatedButton(
-              onPressed: () => context.go('/dashboard'),
-              child: const Text('Ir al Dashboard'),
+              onPressed: () => context.go('/login'),
+              child: const Text('Ir al Login'),
             ),
           ],
         ),
